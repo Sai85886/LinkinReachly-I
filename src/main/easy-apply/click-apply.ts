@@ -8,7 +8,8 @@ import { getActiveLinkedInTabId, sendCommand } from '../bridge'
 import { applyTrace } from '../apply-trace'
 import { appLog } from '../app-log'
 import {
-  easyApplyBridgeCommand
+  easyApplyBridgeCommand,
+  isStaleExtensionResult
 } from './shared'
 import type { EasyApplyResult } from './shared'
 
@@ -592,6 +593,36 @@ export async function easyApplyClickApplyButton(
             }
           }
         }
+      }
+    }
+
+    // No active LinkedIn tab for CDP (tests, rare bridge-only states) — use extension actions.
+    if (tabId == null) {
+      try {
+        const locateRes = await easyApplyBridgeCommand(
+          'LOCATE_EASY_APPLY_BUTTON',
+          {},
+          'click_apply',
+          'no_active_tab_locate',
+          15_000
+        )
+        if (locateRes.ok && !isStaleExtensionResult(locateRes)) {
+          const locData = (locateRes as { data?: { sduiApplyUrl?: string } }).data
+          const rawUrl = locData?.sduiApplyUrl ? String(locData.sduiApplyUrl) : ''
+          if (rawUrl) locatedSduiApplyUrl = rawUrl.split('?')[0]
+        }
+        const clickRes = await easyApplyBridgeCommand(
+          'CLICK_EASY_APPLY',
+          {},
+          'click_apply',
+          'no_active_tab_click',
+          15_000
+        )
+        if (!isStaleExtensionResult(clickRes)) {
+          clickResult = clickRes as BridgeCmdResult
+        }
+      } catch (err) {
+        appLog.debug('[easy-apply] extension-only click path failed:', err instanceof Error ? err.message : String(err))
       }
     }
 

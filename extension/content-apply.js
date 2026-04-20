@@ -1390,7 +1390,6 @@ var clickEasyApply = async function() {
         detail: dismissedDraft ? 'clicked_easy_apply_discarded_draft' : 'clicked_easy_apply'
       }
     }
-  }
 }
 
 /**
